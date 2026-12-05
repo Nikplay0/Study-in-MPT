@@ -19,11 +19,23 @@ else:
 while True:
     print("\nМеню: \n 1 — Показать все книги \n 2 — Добавить книгу \n 3 — Найти по фрагменту названия или автора \n 4 — Изменить книгу \n 5 — Удалить книгу \n 6 — Выдать экземпляры \n 7 — Принять возврат \n 8 — Статистика: наименований, всего экземпляров, выдано, свободно \n 9 — Выход")
     a = int(input("Ваш выбор(Ввести цифру): "))
-    if a == 1:
-        with open("book2.txt", "r", encoding = "utf-8") as file:
-            allb = file.read()
-            print(allb)
-    
+
+    if a in (1, 3, 4, 5, 6, 7, 8) and not os.path.exists("book2.txt"):
+        print("Файл каталога пока пуст!")
+        continue
+
+    elif a == 1:
+        with open("book2.txt", "r", encoding="utf-8") as file:
+            lines = file.readlines()
+        if not lines:
+            print("Ошибка! Каталог пуст")
+        else:
+            for i in range(0, len(lines), 5):
+                copies = int(lines[i+3].split(":", 1)[1])
+                issued = int(lines[i+4].split(":", 1)[1])
+                print("".join(lines[i:i+5]).strip())
+                print(f" Свободно: {copies - issued}\n")
+
     elif a == 2:
         nameb = input("Введите название книги: ")
         nameb = nameb.title()
@@ -50,11 +62,11 @@ while True:
 
         while True:
             issuedbi = int(input("Введите количество выданных книг: "))
-            if issuedbi >= 0:
+            if 0 <= issuedbi <= copiesb:
                 issuedb = issuedbi
                 break
             else:
-                print("Ошибка! Такого количества книг не может быть")
+                print("Ошибка! Выданных книг не может быть больше, чем экземпляров всего, или меньше нуля")
         if os.path.exists("book2.txt"):
             with open("book2.txt", "r", encoding = "utf-8") as file:
                 c = file.read()
@@ -64,14 +76,36 @@ while True:
         index += 1
         with open("book2.txt", "a", encoding = "utf-8") as file:
             file.write(f"id: {index}. Книга: {nameb} \n Автор: {ownerb} \n Год издания: {yearb} \n Количество экземпляров: {copiesb} \n Количество выданных экземпляров: {issuedb}\n")
-    
+
     elif a == 3:
-        pass
-    
+        searchby = int(input("Поиск: \n 1 — Найти по фрагменту названия книги \n 2 — Найти по фрагменту имени автора \nВаш выбор: "))
+
+        if searchby in (1, 2):
+            query = input("Введите текст для поиска: ").strip().lower()
+            with open("book2.txt", "r", encoding="utf-8") as file:
+                lines = file.readlines()
+
+            found = False
+            for i in range(0, len(lines), 5):
+                if searchby == 1:
+                    target = lines[i].split("Книга:", 1)[1].lower()
+                else:   
+                    target = lines[i + 1].split("Автор:", 1)[1].lower()
+
+                if query in target:
+                    found = True
+                    print("\nНайдена книга:")
+                    print("".join(lines[i : i + 5]).strip())
+
+            if not found:
+                print("Ничего не найдено.")
+        else:
+            print("Ошибка! Неверное действие")
+
     elif a == 4:
         print("Что изменить? \n 1 - Название книги \n 2 - Автора \n 3 - Год издания \n 4 - Количество экземпляров \n 5 - Количество выданных книг")
         a4rename = int(input("Ваш выбор: "))
-        
+
         if a4rename == 1:
             sindex = input("Введите индекс книги: ")
             with open("book2.txt", "r", encoding="utf-8") as file:
@@ -90,7 +124,7 @@ while True:
                 print("Название книги успешно обновлено!")
             else:
                 print("Ошибка! Книга не найдена")
-       
+
         elif a4rename == 2:
             sindex = input("Введите индекс книги: ")
             with open("book2.txt", "r", encoding="utf-8") as file:
@@ -148,7 +182,14 @@ while True:
             for i, line in enumerate(rnameb):
                 if line.startswith(f"id: {sindex}."):
                     found = True
-                    new_copies = input("Введите новое количество экземпляров: ")
+                    spisok = rnameb[i + 4].split()
+                    issuednow = int(spisok[3])
+                    while True:
+                        new_copies = int(input("Введите новое количество экземпляров: "))
+                        if new_copies >= issuednow:
+                            break
+                        else:
+                            print("Ошибка! Всего экземпляров не может быть меньше выданных.")
                     rnameb[i + 3] = f" Количество экземпляров: {new_copies} \n"
                     break
 
@@ -158,7 +199,7 @@ while True:
                 print("Количество экземпляров изменненно")
             else:
                 print("Ошибка! Количество экземпляров не изменненно")
-        
+
         elif a4rename == 5:
             # Изменение количества выданных книг
             sindex = input("Введите индекс книги: ")
@@ -169,8 +210,15 @@ while True:
             for i, line in enumerate(rnameb):
                 if line.startswith(f"id: {sindex}."):
                     found = True
-                    new_issued = input("Введите новое количество выданных экземпляров: ")
-                    rnameb[i + 4] = f" Количество выданных экземпляров: {new_issued}"
+                    spisok = rnameb[i + 3].split()
+                    copiesall = int(spisok[2])
+                    while True:
+                        new_issued = int(input("Введите новое количество выданных экземпляров: "))
+                        if 0 <= new_issued <= copiesall:
+                            break
+                        else:
+                            print("Ошибка! Выданных не может быть больше, чем всего экземпляров, или меньше нуля.")
+                    rnameb[i + 4] = f" Количество выданных экземпляров: {new_issued}\n"
                     break
 
             if found:
@@ -179,7 +227,7 @@ while True:
                 print("Количество выданных экземпляров изменнено")
             else:
                 print("Ошибка! Количество выданных экземпляров не изменненно")
-            
+
 
     elif a == 5:
         sindex = input("Введите индекс книги: ")
@@ -215,17 +263,16 @@ while True:
         found = False
         for i, line in enumerate(rnameb):
             if line.startswith(f"id: {sindex}."):
-                if int(rnameb[i + 3].split(":", 1)[1]) != 0:
-                    if 0 < outcopies <= int(rnameb[i+3].split(":", 1)[1]):
+                spisok = rnameb[i + 3].split()
+                copiesall = int(spisok[2])
+                spisok = rnameb[i + 4].split()
+                issuednow = int(spisok[3])
+                freeb = copiesall - issuednow
+                if freeb != 0:
+                    if 0 < outcopies <= freeb:
                         found = True
-                        spisok = rnameb[i + 3].split()
-                        chislo = int(spisok[2]) - outcopies
-
-                        spisok = rnameb[i + 4].split()
-                        chisloissued = int(spisok[3]) + outcopies
-
-                        rnameb[i + 3] = f" Количество экземпляров: {chislo} \n"
-                        rnameb[i + 4] = f" Количество выданных экземпляров: {chisloissued}"
+                        chisloissued = issuednow + outcopies
+                        rnameb[i + 4] = f" Количество выданных экземпляров: {chisloissued}\n"
                         break
                     else:
                         print("Ошибка! Количество экземпляров на выдачу не верное")    
@@ -237,50 +284,71 @@ while True:
             print(f"Экземпляры книги выданы, в количестве {outcopies}")
         else:
             print("Ошибка! Экземпляры книги не выданы")
-    
+
 
     elif a == 7:
         sindex = input("Введите индекс книги: ")
         with open("book2.txt", "r", encoding="utf-8") as file:
             rnameb = file.readlines()
         intissued = int(input("Сколько принять возврата экземпляров(ввести число): "))
-                
+
         found = False
-        
+
         for i, line in enumerate(rnameb):
             if line.startswith(f"id: {sindex}."):
-                if int(rnameb[i + 4].split(":", 1)[1]) != 0:
-                    if  int(rnameb[i + 4].split(":", 1)[1]) >= intissued > 0:
+                spisok = rnameb[i + 4].split()
+                issuednow = int(spisok[3])
+                if issuednow != 0:
+                    if 0 < intissued <= issuednow:
                         found = True
-                        spisok = rnameb[i + 4].split()
-                        chislo = int(spisok[3]) - intissued
-                        spisok = rnameb[i + 3].split()
-                        chislocopies = int(spisok[2]) + intissued
-                    
-                        rnameb[i + 3] = f" Количество экземпляров: {chislocopies} \n"
-                        rnameb[i + 4] = f" Количество выданных экземпляров: {chislo}"
+                        chislo = issuednow - intissued
+                        rnameb[i + 4] = f" Количество выданных экземпляров: {chislo}\n"
                         break
                     else:
                         print("Ошибка! Количество возврата неверное")
                 else:
                     print("Ошибка! Ни одна книга не выдана")
-        
+
         if found:
             with open("book2.txt", "w", encoding="utf-8") as file:
                 file.writelines(rnameb)
             print(f"Экземпляры книги приняты, в количестве {intissued}")
         else:
             print("Ошибка! Экземпляры книги не приняты")
-        
+
 
     elif a == 8:
-        pass
+        with open("book2.txt", "r", encoding="utf-8") as file:
+            rnameb = file.readlines()
+
+        titles_count = len(rnameb) // 5
+        copies_all = 0
+        issued_all = 0
+
+        for i in range(0, len(rnameb), 5):
+            copies_all += int(rnameb[i + 3].split(":", 1)[1])
+            issued_all += int(rnameb[i + 4].split(":", 1)[1])
+
+        free_all = copies_all - issued_all
+
+        print("\n=== Статистика библиотеки ===")
+        print(f"Наименований: {titles_count}")
+        print(f"Всего экземпляров: {copies_all}")
+        print(f"Выдано: {issued_all}")
+        print(f"Свободно: {free_all}")
+
     elif a == 9:
+        if os.path.exists("book2.txt"):
+            with open("book2.txt", "r", encoding="utf-8") as file:
+                cexit = file.read()
+            with open("book2.txt", "w", encoding="utf-8") as file:
+                file.write(cexit)
         break
     elif a == 10:
-        with open("book2.txt", "w", encoding = "utf-8") as f:
-            f.write("")
-
-
-
-
+        password = int(input("Введите пароль: "))
+        if password == 12345:
+            with open("book2.txt", "w", encoding = "utf-8") as f:
+                f.write("")
+        else:
+            print("Ошибка! Неверный пароль")
+            break
